@@ -1,0 +1,9 @@
+[project]
+name = "shopscout-bot"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pipecat-ai[daily,google,runner,silero]>=1.7.0",
+    "python-dotenv>=1.2.3",
+]
