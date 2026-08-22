@@ -1,4 +1,31 @@
-import { usePipecatClientMediaDevices } from "@pipecat-ai/client-react";
+import { useCallback, useRef } from "react";
+import { RTVIEvent } from "@pipecat-ai/client-js";
+import {
+  usePipecatClientMediaDevices,
+  useRTVIClientEvent,
+} from "@pipecat-ai/client-react";
+
+const BAR_GAIN = [2.2, 3.0, 2.6];
+
+function MicLevelBars() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useRTVIClientEvent(
+    RTVIEvent.LocalAudioLevel,
+    useCallback((level: number) => {
+      const bars = ref.current?.children;
+      if (!bars) return;
+      for (let i = 0; i < bars.length; i++) {
+        const scale = Math.min(1, 0.15 + level * BAR_GAIN[i]);
+        (bars[i] as HTMLElement).style.transform = `scaleY(${scale.toFixed(2)})`;
+      }
+    }, []),
+  );
+  return (
+    <span className="mic-level" ref={ref} aria-hidden="true">
+      <i /><i /><i />
+    </span>
+  );
+}
 
 const ICONS = {
   mic: (
@@ -57,11 +84,7 @@ function DeviceRow({
           </option>
         ))}
       </select>
-      {kind === "mic" && (
-        <span className="mic-level" aria-hidden="true">
-          <i /><i /><i />
-        </span>
-      )}
+      {kind === "mic" && <MicLevelBars />}
       <span className="device-chevron">{ICONS.chevron}</span>
     </div>
   );

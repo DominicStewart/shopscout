@@ -504,10 +504,13 @@ tfoot td {
 
 .mic-level i {
   width: 3px;
+  height: 12px;
   border-radius: 1.5px;
   background: var(--accent);
+  transform-origin: bottom;
+  transition: transform 90ms linear;
 }
 
-.mic-level i:nth-child(1) { height: 6px; }
-.mic-level i:nth-child(2) { height: 12px; }
-.mic-level i:nth-child(3) { height: 8px; }
+.mic-level i:nth-child(1) { transform: scaleY(0.5); }
+.mic-level i:nth-child(2) { transform: scaleY(1); }
+.mic-level i:nth-child(3) { transform: scaleY(0.67); }
