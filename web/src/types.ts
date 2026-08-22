@@ -36,6 +36,7 @@ export interface BasketUpdated {
   items: BasketItem[];
   totals: Partial<Record<Retailer, number | null>>;
   unmatched: string[];
+  time_value_per_hour?: number;
 }
 
 export interface TripPlan {

@@ -9,18 +9,22 @@ API = os.getenv("API_BASE_URL", "http://localhost:8080")
 _http = httpx.AsyncClient(timeout=8)
 
 
+DEFAULT_RATE = 12.0
+
+
 def make_tools(rtvi, location: dict | None = None, device_id: str = "default-device"):
     basket: list[str] = []
     last_plan: dict = {}
+    session_rate: list[float | None] = [None]  # spoken > loaded list > DEFAULT_RATE
 
     async def _post(path: str, payload: dict, timeout: float = 8) -> dict:
         r = await _http.post(f"{API}{path}", json=payload, timeout=timeout)
         r.raise_for_status()
         return r.json()
 
-    async def _reprice() -> dict:
+    async def _reprice(extra: dict | None = None) -> dict:
         data = await _post("/prices/lookup", {"items": basket})
-        await rtvi.send_server_message({"type": "basket_updated", **data})
+        await rtvi.send_server_message({"type": "basket_updated", **data, **(extra or {})})
         return data
 
     async def add_items(params: FunctionCallParams, items: list[str]):
@@ -59,25 +63,29 @@ def make_tools(rtvi, location: dict | None = None, device_id: str = "default-dev
         except Exception as e:
             await params.result_callback({"error": str(e)})
 
-    async def plan_trip(params: FunctionCallParams, time_value_per_hour: float = 12.0):
+    async def plan_trip(params: FunctionCallParams, time_value_per_hour: float | None = None):
         """Recommend which store or pair of stores to visit, weighing basket cost against travel time.
 
         Args:
-            time_value_per_hour: how much the user values an hour, in pounds.
+            time_value_per_hour: how much the user values an hour, in pounds. Only pass
+                this when the user has stated a rate; omit it otherwise.
         """
         try:
+            if time_value_per_hour is not None:
+                session_rate[0] = time_value_per_hour
+            rate = session_rate[0] or DEFAULT_RATE
             data = await _post("/plan", {"items": basket,
-                                         "time_value_per_hour": time_value_per_hour,
+                                         "time_value_per_hour": rate,
                                          **(location or {})}, timeout=25)
             if data["plans"]:
                 try:
-                    data.update(await judge_plans(data["plans"], time_value_per_hour))
+                    data.update(await judge_plans(data["plans"], rate))
                 except Exception:
                     pass
                 last_plan.clear()
                 last_plan.update(data["plans"][data["recommended_index"]])
             await rtvi.send_server_message({"type": "plan_updated", **data,
-                                            "time_value_per_hour": time_value_per_hour})
+                                            "time_value_per_hour": rate})
             await params.result_callback({
                 "plans": data["plans"][:2],
                 "recommended_index": data["recommended_index"],
@@ -95,7 +103,8 @@ def make_tools(rtvi, location: dict | None = None, device_id: str = "default-dev
         try:
             data = await _post("/lists", {"device_id": device_id, "name": name,
                                           "items": basket,
-                                          "plan": last_plan or None})
+                                          "plan": last_plan or None,
+                                          "time_value_per_hour": session_rate[0]})
             await params.result_callback(data)
         except Exception as e:
             await params.result_callback({"error": str(e)})
@@ -115,7 +124,11 @@ def make_tools(rtvi, location: dict | None = None, device_id: str = "default-dev
             r.raise_for_status()
             saved = r.json()
             basket[:] = saved["items"]
-            data = await _reprice()
+            if saved.get("time_value_per_hour"):
+                session_rate[0] = saved["time_value_per_hour"]
+            data = await _reprice(
+                {"time_value_per_hour": session_rate[0]} if session_rate[0] else None
+            )
             await params.result_callback({"loaded": saved["name"], "basket": basket,
                                           "totals": data["totals"]})
         except Exception as e:

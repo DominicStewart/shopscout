@@ -42,6 +42,7 @@ shopping_lists = Table(
     Column("name", Text, nullable=False),
     Column("items", JSON, nullable=False),
     Column("plan", JSON, nullable=True),
+    Column("time_value_per_hour", Float, nullable=True),
     Column("updated_at", DateTime, nullable=False),
 )
 
