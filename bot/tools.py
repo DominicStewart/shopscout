@@ -9,8 +9,9 @@ API = os.getenv("API_BASE_URL", "http://localhost:8080")
 _http = httpx.AsyncClient(timeout=8)
 
 
-def make_tools(rtvi, location: dict | None = None):
+def make_tools(rtvi, location: dict | None = None, device_id: str = "default-device"):
     basket: list[str] = []
+    last_plan: dict = {}
 
     async def _post(path: str, payload: dict, timeout: float = 8) -> dict:
         r = await _http.post(f"{API}{path}", json=payload, timeout=timeout)
@@ -73,6 +74,8 @@ def make_tools(rtvi, location: dict | None = None):
                     data.update(await judge_plans(data["plans"], time_value_per_hour))
                 except Exception:
                     pass
+                last_plan.clear()
+                last_plan.update(data["plans"][data["recommended_index"]])
             await rtvi.send_server_message({"type": "plan_updated", **data,
                                             "time_value_per_hour": time_value_per_hour})
             await params.result_callback({
@@ -80,6 +83,50 @@ def make_tools(rtvi, location: dict | None = None):
                 "recommended_index": data["recommended_index"],
                 "rationale": data.get("rationale"),
             })
+        except Exception as e:
+            await params.result_callback({"error": str(e)})
+
+    async def save_list(params: FunctionCallParams, name: str):
+        """Save the current basket (and latest recommended plan) as a named shopping list.
+
+        Args:
+            name: what to call the list, e.g. "weekly shop".
+        """
+        try:
+            data = await _post("/lists", {"device_id": device_id, "name": name,
+                                          "items": basket,
+                                          "plan": last_plan or None})
+            await params.result_callback(data)
+        except Exception as e:
+            await params.result_callback({"error": str(e)})
+
+    async def load_list(params: FunctionCallParams, name: str):
+        """Load a previously saved shopping list into the basket, replacing its contents.
+
+        Args:
+            name: the saved list's name, e.g. "weekly shop".
+        """
+        try:
+            r = await _http.get(f"{API}/lists/one",
+                                params={"device_id": device_id, "name": name})
+            if r.status_code == 404:
+                await params.result_callback(r.json())
+                return
+            r.raise_for_status()
+            saved = r.json()
+            basket[:] = saved["items"]
+            data = await _reprice()
+            await params.result_callback({"loaded": saved["name"], "basket": basket,
+                                          "totals": data["totals"]})
+        except Exception as e:
+            await params.result_callback({"error": str(e)})
+
+    async def list_saved_lists(params: FunctionCallParams):
+        """Name the shopping lists the user has saved before."""
+        try:
+            r = await _http.get(f"{API}/lists", params={"device_id": device_id})
+            r.raise_for_status()
+            await params.result_callback(r.json())
         except Exception as e:
             await params.result_callback({"error": str(e)})
 
@@ -94,4 +141,6 @@ def make_tools(rtvi, location: dict | None = None):
             except Exception:
                 pass
 
-    return [add_items, remove_item, price_basket, plan_trip], reset_basket, warm_stores
+    return ([add_items, remove_item, price_basket, plan_trip,
+             save_list, load_list, list_saved_lists],
+            reset_basket, warm_stores)
