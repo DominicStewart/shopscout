@@ -61,6 +61,7 @@ function Shell() {
       } else {
         await client.startBotAndConnect({
           endpoint: `${API_BASE_URL}/start`,
+          requestData: { transport: "daily", createDailyRoom: true },
         });
       }
     } catch (e) {
