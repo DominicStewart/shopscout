@@ -48,7 +48,7 @@ async def run_bot(transport, runner_args: RunnerArguments, location: dict | None
     task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=True),
                         observers=[RTVIObserver(rtvi)])
 
-    warm_task = None
+    warm_task = None  # holds the reference so the task isn't garbage-collected
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
