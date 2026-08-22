@@ -31,8 +31,9 @@ class PlanRequest(BaseModel):
     lng: float | None = None
 
 
-app = FastAPI(title="shopscout-api")
 metadata.create_all(get_engine())
+
+app = FastAPI(title="shopscout-api")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -58,15 +59,16 @@ def stores_nearby(lat: float, lng: float):
 
 @app.post("/lists")
 def save_list(req: SaveListRequest):
-    now = datetime.now(timezone.utc)
+    name = req.name.strip().lower()
     with get_engine().begin() as conn:
         existing = conn.execute(
             select(shopping_lists.c.id).where(
                 (shopping_lists.c.device_id == req.device_id)
-                & (shopping_lists.c.name == req.name.strip().lower())
+                & (shopping_lists.c.name == name)
             )
         ).scalar()
-        values = {"items": req.items, "plan": req.plan, "updated_at": now}
+        values = {"items": req.items, "plan": req.plan,
+                  "updated_at": datetime.now(timezone.utc)}
         if existing:
             conn.execute(
                 shopping_lists.update().where(shopping_lists.c.id == existing).values(**values)
@@ -74,10 +76,10 @@ def save_list(req: SaveListRequest):
         else:
             conn.execute(
                 shopping_lists.insert().values(
-                    device_id=req.device_id, name=req.name.strip().lower(), **values
+                    device_id=req.device_id, name=name, **values
                 )
             )
-    return {"ok": True, "name": req.name.strip().lower(), "item_count": len(req.items)}
+    return {"ok": True, "name": name, "item_count": len(req.items)}
 
 
 @app.get("/lists")
@@ -103,15 +105,15 @@ def get_list(device_id: str, name: str):
         ).all()
     if not rows:
         raise HTTPException(404, "no saved lists for this device")
-    names = [r[0] for r in rows]
+    by_name = {row.name: row for row in rows}
     target = name.strip().lower()
-    match = target if target in names else next(
-        iter(difflib.get_close_matches(target, names, n=1, cutoff=0.5)), None
+    match = target if target in by_name else next(
+        iter(difflib.get_close_matches(target, list(by_name), n=1, cutoff=0.5)), None
     )
     if match is None:
-        raise HTTPException(404, f"no list named '{name}'; saved lists: {names}")
-    row = next(r for r in rows if r[0] == match)
-    return {"name": row[0], "items": row[1], "plan": row[2]}
+        raise HTTPException(404, f"no list named '{name}'; saved lists: {list(by_name)}")
+    row = by_name[match]
+    return {"name": row.name, "items": row.items, "plan": row.plan}
 
 
 @app.post("/plan")
