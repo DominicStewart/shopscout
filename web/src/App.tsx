@@ -55,11 +55,11 @@ function Shell() {
   const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
   const [plan, setPlan] = useState<PlanUpdated | null>(DEMO_MODE ? DEMO_PLAN : null);
   const [rate, setRate] = useState(12);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     client.initDevices().catch(() => {});
   }, []);
-  const [error, setError] = useState<string | null>(null);
 
   useRTVIClientEvent(
     RTVIEvent.ServerMessage,

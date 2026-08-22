@@ -1,6 +1,6 @@
 import difflib
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -75,7 +75,7 @@ def save_list(req: SaveListRequest):
         ).scalar()
         values = {"items": req.items, "plan": req.plan,
                   "time_value_per_hour": req.time_value_per_hour,
-                  "updated_at": datetime.now(timezone.utc)}
+                  "updated_at": datetime.now(UTC)}
         if existing:
             conn.execute(
                 shopping_lists.update().where(shopping_lists.c.id == existing).values(**values)
@@ -93,6 +93,8 @@ def save_list(req: SaveListRequest):
 def get_lists(device_id: str):
     with get_engine().connect() as conn:
         rows = conn.execute(
+            # .c["items"]: .items is a dict-style method on ColumnCollection, so
+            # attribute access won't reach a column literally named "items"
             select(shopping_lists.c.name, shopping_lists.c["items"], shopping_lists.c.updated_at)
             .where(shopping_lists.c.device_id == device_id)
             .order_by(shopping_lists.c.updated_at.desc())
