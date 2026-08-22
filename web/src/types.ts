@@ -60,3 +60,12 @@ export type ServerMessage = BasketUpdated | PlanUpdated;
 export function formatPounds(value: number): string {
   return `£${value.toFixed(2)}`;
 }
+
+export function cheapestPrice(
+  values: Partial<Record<Retailer, number | null>>,
+): number | null {
+  const prices = RETAILERS.map((r) => values[r]).filter(
+    (p): p is number => p != null,
+  );
+  return prices.length ? Math.min(...prices) : null;
+}
