@@ -1,7 +1,13 @@
 # Shopscout: Design Spec
 
 Date: 2026-08-22
-Context: Gemini hackathon, solo, ~1 day of build time. Judged on Gemini usage; also a showcase for Daily, Pipecat, and Pipecat Cloud.
+Context: Gemini hackathon (UK AI Agents Lab / Imperial), solo, submission deadline 5:30 PM GMT. Entered in Track 1 (Most Creative Hack with Gemini 3.7 Flash): real-time multimodal workflows, live vision-in-the-loop agents. Also a showcase for Daily, Pipecat, and Pipecat Cloud.
+
+Track requirements folded into this spec:
+
+- Must explicitly use Gemini 3.7 Flash via the Google GenAI SDK: pin the 3.7 Flash Live variant id from AI Studio in `GeminiLiveLLMService.Settings(model=...)`. Checkpoint zero at build start: verify 3.7 Flash has a Live/native-audio endpoint; if not, swap to a cascaded pipeline (streaming Gemini 3.7 Flash LLM + STT/TTS services) — a contained change in bot/bot.py.
+- Submission artifacts (see section 12): public GitHub repo, MIT license, README with setup + architecture diagram, 2-minute demo video, 2-3 paragraph write-up.
+- Judging weights: model leverage 30%, innovation 25%, impact/UX 25% (pitch the cost-of-living angle), live demo 20% (OFFLINE_DEMO mode and cut lines exist for this).
 
 ## 1. Overview
 
@@ -145,7 +151,17 @@ Web -> bot client messages: `user_location {lat, lng}`, `set_device_id {device_i
 
 Cut lines if time runs short, in order: saved lists -> SerpApi live fallback (cache only) -> camera reading (voice only) -> 2-store splits (single-store ranking only). The demo still works after every cut.
 
-## 11. Risks
+## 11. Submission checklist (due 5:30 PM GMT)
+
+- [ ] Public GitHub repo, MIT license, clean history
+- [ ] README: what it is, setup instructions, architecture diagram (mermaid), env vars table
+- [ ] Explicit Gemini 3.7 Flash usage visible in code (model id pinned, GenAI SDK path)
+- [ ] 2-minute Loom/YouTube demo video: record the first time the full demo path works, re-record later only if time allows
+- [ ] Write-up (2-3 paragraphs): problem (cost-of-living grocery maths), architecture (Daily WebRTC + Pipecat on Pipecat Cloud + Gemini Live vision-in-the-loop + deterministic optimizer), why Gemini (only model with low-latency native audio + live video + tool use in one API), roadmap (loyalty prices, delivery, more retailers, Gemma-4 on-device list parsing)
+
+Repo goes public at creation time; nothing secret lives in the codebase (.env only).
+
+## 12. Risks
 
 - Gemini Live model behaviour (tool-call eagerness, chattiness) is prompt-sensitive: budget prompt-tuning time in step 6.
 - Apify cost/latency: only used offline pre-demo; never in the live loop.
