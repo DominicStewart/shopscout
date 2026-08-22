@@ -13,7 +13,7 @@ from pipecat.runner.utils import create_transport, maybe_capture_participant_cam
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 from pipecat.transports.daily.transport import DailyParams
 
-from tools import make_tools
+from tools import make_tools, reset_basket
 
 load_dotenv()
 
@@ -23,6 +23,7 @@ Rules:
 - When the user mentions items, or you can read items from the camera, call add_items with plain item names.
 - Never guess or compute prices, totals, or savings yourself. Always call price_basket or plan_trip and only speak numbers from their results.
 - Keep replies to one or two short sentences; the on-screen panel shows the details.
+- When plan_trip returns a rationale, deliver that rationale as your recommendation.
 - When reading a list from camera, confirm the items you read before pricing.
 - If a tool returns an error, say so briefly and carry on."""
 
@@ -45,6 +46,7 @@ async def run_bot(transport, runner_args: RunnerArguments):
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
+        reset_basket()
         await maybe_capture_participant_camera(transport, client, framerate=1)
 
     await PipelineRunner().run(task)

@@ -3,8 +3,15 @@ import os
 import httpx
 from pipecat.services.llm_service import FunctionCallParams
 
+from judge import judge_plans
+
 API = os.getenv("API_BASE_URL", "http://localhost:8080")
+_http = httpx.AsyncClient(timeout=8)
 _basket: list[str] = []
+
+
+def reset_basket():
+    _basket.clear()
 
 
 def make_tools(rtvi):
@@ -12,10 +19,9 @@ def make_tools(rtvi):
         await rtvi.send_server_message(msg)
 
     async def _priced():
-        async with httpx.AsyncClient(timeout=8) as c:
-            r = await c.post(f"{API}/prices/lookup", json={"items": _basket})
-            r.raise_for_status()
-            return r.json()
+        r = await _http.post(f"{API}/prices/lookup", json={"items": _basket})
+        r.raise_for_status()
+        return r.json()
 
     async def add_items(params: FunctionCallParams, items: list[str]):
         """Add items to the shopping basket.
@@ -62,13 +68,22 @@ def make_tools(rtvi):
             time_value_per_hour: how much the user values an hour, in pounds.
         """
         try:
-            async with httpx.AsyncClient(timeout=8) as c:
-                r = await c.post(f"{API}/plan", json={"items": _basket,
+            r = await _http.post(f"{API}/plan", json={"items": _basket,
                                                       "time_value_per_hour": time_value_per_hour})
-                r.raise_for_status()
-                data = r.json()
-            await _send({"type": "plan_updated", **data})
-            await params.result_callback(data["plans"][:2])
+            r.raise_for_status()
+            data = r.json()
+            if data["plans"]:
+                try:
+                    data.update(await judge_plans(data["plans"], time_value_per_hour))
+                except Exception:
+                    pass
+            await _send({"type": "plan_updated", **data,
+                         "time_value_per_hour": time_value_per_hour})
+            await params.result_callback({
+                "plans": data["plans"][:2],
+                "recommended_index": data["recommended_index"],
+                "rationale": data.get("rationale"),
+            })
         except Exception as e:
             await params.result_callback({"error": str(e)})
 
