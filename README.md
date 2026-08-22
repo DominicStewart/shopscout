@@ -74,7 +74,9 @@ Environment variables are documented in `.env.example`.
 
 ## Data honesty
 
-Prices are demo-seeded at realistic August 2026 levels for ~20 staples. The production path swaps the seed for a scheduled Apify UK Grocery Price Matrix scrape into the same `store_prices` table; store travel times swap for the Google Routes API. Neither changes any interface.
+Store locations and travel times are **live**: browser geolocation flows to the bot at connect, nearby branches come from OpenStreetMap (Overpass) and round-trip driving times from OSRM, per retailer, cached per location. Chains with no branch near you fall back to demo values (marked `source: "fallback"` in `/stores/nearby`).
+
+Prices are demo-seeded at realistic August 2026 levels for ~20 staples. The production path swaps the seed for a scheduled Apify UK Grocery Price Matrix scrape into the same `store_prices` table. No interface changes.
 
 ## Stretch roadmap
 
