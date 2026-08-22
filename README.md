@@ -4,6 +4,8 @@ A voice-and-video grocery shopping copilot. Talk to it, or hold your handwritten
 
 Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Creative Hack with Gemini 3.7 Flash), on Daily, Pipecat, and Gemini 3.7 Flash as the conversation brain, vision reader, and plan judge.
 
+**Demo video:** https://www.loom.com/share/982b85bc8e514794bbb0806ee457a6c7
+
 ## What it does
 
 1. Join a video call with the agent in your browser (mic, speaker, and camera selectable in-app).
