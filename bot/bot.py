@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -25,7 +26,8 @@ Rules:
 - Keep replies to one or two short sentences; the on-screen panel shows the details.
 - When plan_trip returns a rationale, deliver that rationale as your recommendation.
 - When reading a list from camera, confirm the items you read before pricing.
-- If a tool returns an error, say so briefly and carry on."""
+- If a tool returns an error, say so briefly and carry on.
+- At the start of the call, greet the user in one short sentence and invite them to name items or show a list."""
 
 
 async def run_bot(transport, runner_args: RunnerArguments):
@@ -49,6 +51,7 @@ async def run_bot(transport, runner_args: RunnerArguments):
     async def on_client_connected(transport, client):
         reset_basket()
         await maybe_capture_participant_camera(transport, client, framerate=1)
+        await task.queue_frames([LLMRunFrame()])
 
     await PipelineRunner(handle_sigint=runner_args.handle_sigint).run(task)
 
