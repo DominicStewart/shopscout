@@ -9,11 +9,11 @@ API = os.getenv("API_BASE_URL", "http://localhost:8080")
 _http = httpx.AsyncClient(timeout=8)
 
 
-def make_tools(rtvi):
+def make_tools(rtvi, location: dict | None = None):
     basket: list[str] = []
 
-    async def _post(path: str, payload: dict) -> dict:
-        r = await _http.post(f"{API}{path}", json=payload)
+    async def _post(path: str, payload: dict, timeout: float = 8) -> dict:
+        r = await _http.post(f"{API}{path}", json=payload, timeout=timeout)
         r.raise_for_status()
         return r.json()
 
@@ -66,7 +66,8 @@ def make_tools(rtvi):
         """
         try:
             data = await _post("/plan", {"items": basket,
-                                         "time_value_per_hour": time_value_per_hour})
+                                         "time_value_per_hour": time_value_per_hour,
+                                         **(location or {})}, timeout=25)
             if data["plans"]:
                 try:
                     data.update(await judge_plans(data["plans"], time_value_per_hour))
@@ -85,4 +86,12 @@ def make_tools(rtvi):
     def reset_basket():
         basket.clear()
 
-    return [add_items, remove_item, price_basket, plan_trip], reset_basket
+    async def warm_stores():
+        """Pre-warm the api's nearby-store cache so the first plan_trip is fast."""
+        if location:
+            try:
+                await _http.get(f"{API}/stores/nearby", params=location, timeout=25)
+            except Exception:
+                pass
+
+    return [add_items, remove_item, price_basket, plan_trip], reset_basket, warm_stores

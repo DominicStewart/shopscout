@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 from dotenv import load_dotenv
@@ -30,7 +31,7 @@ Rules:
 - At the start of the call, greet the user in one short sentence and invite them to name items or show a list."""
 
 
-async def run_bot(transport, runner_args: RunnerArguments):
+async def run_bot(transport, runner_args: RunnerArguments, location: dict | None = None):
     rtvi = RTVIProcessor(transport=transport)
     llm = GeminiLiveLLMService(
         api_key=os.getenv("GOOGLE_API_KEY"),
@@ -38,7 +39,7 @@ async def run_bot(transport, runner_args: RunnerArguments):
         voice_id="Puck",
         system_instruction=SYSTEM_PROMPT,
     )
-    tools, reset_basket = make_tools(rtvi)
+    tools, reset_basket, warm_stores = make_tools(rtvi, location)
     context = LLMContext(tools=tools)
     agg = LLMContextAggregatorPair(context)
     pipeline = Pipeline([
@@ -47,9 +48,13 @@ async def run_bot(transport, runner_args: RunnerArguments):
     task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=True),
                         observers=[RTVIObserver(rtvi)])
 
+    warm_task = None
+
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
+        nonlocal warm_task
         reset_basket()
+        warm_task = asyncio.create_task(warm_stores())
         await maybe_capture_participant_camera(transport, client, framerate=1)
         await task.queue_frames([LLMRunFrame()])
 
@@ -65,8 +70,14 @@ async def bot(runner_args: RunnerArguments):
             vad_analyzer=SileroVADAnalyzer(),
         ),
     }
+    body = getattr(runner_args, "body", None) or {}
+    location = (
+        {"lat": body["lat"], "lng": body["lng"]}
+        if isinstance(body, dict) and "lat" in body and "lng" in body
+        else None
+    )
     transport = await create_transport(runner_args, transport_params)
-    await run_bot(transport, runner_args)
+    await run_bot(transport, runner_args, location)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,17 @@ const client = new PipecatClient({
   enableCam: true,
 });
 
+function getLocation(): Promise<{ lat: number; lng: number } | null> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { timeout: 2500, maximumAge: 600000 },
+    );
+  });
+}
+
 function Shell() {
   const transportState = usePipecatClientTransportState();
   const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
@@ -61,9 +72,14 @@ function Shell() {
       if (connected || busy) {
         await client.disconnect();
       } else {
+        const location = await getLocation();
         await client.startBotAndConnect({
           endpoint: `${API_BASE_URL}/start`,
-          requestData: { transport: "daily", createDailyRoom: true },
+          requestData: {
+            transport: "daily",
+            createDailyRoom: true,
+            ...(location ? { body: location } : {}),
+          },
         });
       }
     } catch (e) {
