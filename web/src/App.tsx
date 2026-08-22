@@ -11,6 +11,7 @@ import {
 import BasketMatrix from "./components/BasketMatrix";
 import PlanCard from "./components/PlanCard";
 import type { BasketUpdated, PlanUpdated, ServerMessage } from "./types";
+import { formatPounds } from "./types";
 
 const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:7860";
@@ -78,8 +79,24 @@ function Shell() {
     <div className="app">
       <aside className="sidebar">
         <header>
-          <h1>Shopscout</h1>
-          <p className="muted">Voice and video grocery copilot</p>
+          <div className="logo-row">
+            <span className="logo-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="9" cy="20" r="1.6" />
+                <circle cx="17" cy="20" r="1.6" />
+                <path d="M3 4h2l2.4 11h10.2l2-8H6.2" />
+              </svg>
+            </span>
+            <h1>Shopscout</h1>
+          </div>
+          <p className="muted">Your basket, six supermarkets, one conversation.</p>
         </header>
         <div className={`status status-${transportState}`}>
           <span className="status-dot" />
@@ -87,10 +104,18 @@ function Shell() {
         </div>
         <div className="camera-tile">
           <PipecatClientVideo participant="local" fit="cover" mirror />
+          <span className="camera-label">You</span>
+        </div>
+        <div className="time-card">
+          <span className="time-label">Your time</span>
+          <strong>{formatPounds(plan?.time_value_per_hour ?? 12)}/hr</strong>
+          <span className="time-hint">
+            Say "my time is worth 60 pounds an hour" to change it
+          </span>
         </div>
         <button
           type="button"
-          className="connect-button"
+          className={connected ? "connect-button connected" : "connect-button"}
           onClick={handleConnectClick}
           disabled={disconnecting}
         >

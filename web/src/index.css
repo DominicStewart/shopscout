@@ -64,12 +64,77 @@ body {
   top: 24px;
 }
 
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 14px 14px 14px 3px;
+}
+
+.logo-mark svg {
+  width: 26px;
+  height: 26px;
+}
+
 .sidebar h1 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 36px;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+.camera-tile {
+  position: relative;
+}
+
+.camera-label {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  background: rgba(11, 16, 32, 0.7);
+  color: var(--text);
+  font-size: 14px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.time-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.time-card strong {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-label {
+  color: var(--text-dim);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.time-hint {
+  color: var(--text-faint);
+  font-size: 14px;
 }
 
 .muted {
@@ -214,7 +279,7 @@ table {
 th,
 td {
   padding: 10px 12px;
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
   border-bottom: 1px solid var(--border);
   font-size: 18px;

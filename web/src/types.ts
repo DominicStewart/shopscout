@@ -51,6 +51,7 @@ export interface PlanUpdated {
   type: "plan_updated";
   plans: TripPlan[];
   recommended_index: number;
+  time_value_per_hour?: number;
 }
 
 export type ServerMessage = BasketUpdated | PlanUpdated;
