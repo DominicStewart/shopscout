@@ -50,13 +50,9 @@ function Shell() {
   );
 
   const connected = transportState === "connected" || transportState === "ready";
-  const busy = [
-    "initializing",
-    "initialized",
-    "authenticating",
-    "authenticated",
-    "connecting",
-  ].includes(transportState);
+  const busy = ["authenticating", "authenticated", "connecting"].includes(
+    transportState,
+  );
   const disconnecting = transportState === "disconnecting";
 
   const handleConnectClick = useCallback(async () => {

@@ -410,47 +410,104 @@ tfoot td {
   font-style: italic;
 }
 
-/* Device selectors */
+/* Device selectors (spec/device-select states) */
 
 .device-settings {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
+}
+
+.device-title {
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
 }
 
 .device-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  position: relative;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 
-.device-label {
+.device-row:hover {
+  background: #232c4e;
+  border-color: #3d4870;
+}
+
+.device-row:focus-within {
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 3px rgba(62, 224, 143, 0.25);
+}
+
+.device-icon,
+.device-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
   color: var(--text-dim);
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.device-icon { left: 12px; }
+.device-chevron { right: 12px; }
+
+.device-row:focus-within .device-icon {
+  color: var(--accent);
+}
+
+.device-icon svg,
+.device-chevron svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .device-select {
-  font: inherit;
-  font-size: 15px;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
-}
-
-.device-select:hover {
-  border-color: var(--text-faint);
+  height: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  padding: 0 34px 0 38px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
 }
 
 .device-select:focus {
   outline: none;
-  border-color: var(--accent);
 }
+
+.mic-level {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.mic-level i {
+  width: 3px;
+  border-radius: 1.5px;
+  background: var(--accent);
+}
+
+.mic-level i:nth-child(1) { height: 6px; }
+.mic-level i:nth-child(2) { height: 12px; }
+.mic-level i:nth-child(3) { height: 8px; }
