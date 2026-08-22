@@ -1,9 +1,11 @@
+import json
 import os
 
 import httpx
 from pipecat.services.llm_service import FunctionCallParams
 
-from judge import judge_plans
+from camera import frame_to_jpeg
+from judge import _get_client, judge_plans
 
 API = os.getenv("API_BASE_URL", "http://localhost:8080")
 _http = httpx.AsyncClient(timeout=8)
@@ -12,7 +14,8 @@ _http = httpx.AsyncClient(timeout=8)
 DEFAULT_RATE = 12.0
 
 
-def make_tools(rtvi, location: dict | None = None, device_id: str = "default-device"):
+def make_tools(rtvi, location: dict | None = None, device_id: str = "default-device",
+               frame_cache=None):
     basket: list[str] = []
     last_plan: dict = {}
     session_rate: list[float | None] = [None]  # spoken > loaded list > DEFAULT_RATE
@@ -143,6 +146,33 @@ def make_tools(rtvi, location: dict | None = None, device_id: str = "default-dev
         except Exception as e:
             await params.result_callback({"error": str(e)})
 
+    async def read_list_from_camera(params: FunctionCallParams):
+        """Read the shopping list the user is holding up to the camera.
+
+        Returns the item names it can read; add them with add_items afterwards.
+        """
+        try:
+            frame = frame_cache.latest if frame_cache else None
+            if frame is None:
+                await params.result_callback(
+                    {"error": "no camera frame yet; ask the user to hold the list up"}
+                )
+                return
+            from google.genai import types
+            resp = await _get_client().aio.models.generate_content(
+                model=os.getenv("GEMINI_JUDGE_MODEL", "gemini-3.7-flash"),
+                contents=[
+                    types.Part.from_bytes(data=frame_to_jpeg(frame), mime_type="image/jpeg"),
+                    "Read the handwritten or printed shopping list in this image. "
+                    "Reply with a JSON array of plain grocery item names, nothing else. "
+                    "Reply with [] if there is no readable list.",
+                ],
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            await params.result_callback({"items_read": json.loads(resp.text)})
+        except Exception as e:
+            await params.result_callback({"error": str(e)})
+
     def reset_basket():
         basket.clear()
 
@@ -154,6 +184,8 @@ def make_tools(rtvi, location: dict | None = None, device_id: str = "default-dev
             except Exception:
                 pass
 
-    return ([add_items, remove_item, price_basket, plan_trip,
-             save_list, load_list, list_saved_lists],
-            reset_basket, warm_stores)
+    tools = [add_items, remove_item, price_basket, plan_trip,
+             save_list, load_list, list_saved_lists]
+    if frame_cache is not None:
+        tools.append(read_list_from_camera)
+    return tools, reset_basket, warm_stores

@@ -2,7 +2,7 @@
 
 A voice-and-video grocery shopping copilot. Talk to it, or hold your handwritten shopping list up to the camera, and it prices your basket across six UK supermarkets (Tesco, Sainsbury's, Asda, Morrisons, Waitrose, Aldi) and tells you where to shop, weighing basket savings against your travel time.
 
-Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Creative Hack with Gemini 3.7 Flash), on Daily, Pipecat, and the Gemini Live API.
+Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Creative Hack with Gemini 3.7 Flash), on Daily, Pipecat, and Gemini 3.7 Flash as the conversation brain, vision reader, and plan judge.
 
 ## What it does
 
@@ -13,40 +13,44 @@ Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Cre
 5. Tell it "my time is worth 60 pounds an hour" and watch the recommendation flip.
 6. Say "save this as my weekly shop" and both the list and your hourly rate are remembered per browser; load and extend it in a later session.
 
-The LLM never does arithmetic. A deterministic optimizer computes every plan; **Gemini 3.7 Flash** then acts as the judge: via the GenAI SDK with structured output it picks among the optimizer's ranked plans, breaks near-ties toward less faff, and writes the one-line rationale the bot speaks and the UI shows. The realtime voice-and-vision loop runs on Gemini Live (`gemini-3.1-flash-live-preview`, the newest Live-capable model; 3.7 Flash has no Live variant, so each model does what only it can do). Every number spoken or rendered comes from the same API response.
+**Gemini 3.7 Flash does the thinking three times over**: it is the conversation brain (streaming tool calls in the cascade), the vision reader (extracting items from a camera frame), and the plan judge (structured output picking among the optimizer's ranked plans and writing the spoken rationale). The LLM never does arithmetic: a deterministic optimizer computes every plan, and every number spoken or rendered comes from the same API response. Voice in and out are Deepgram and ElevenLabs; `PIPELINE_MODE=live` switches to Gemini Live speech-to-speech (`gemini-3.1-flash-live-preview`) for a native-audio variant, since 3.7 Flash has no Live API.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph Browser
-        UI[React SPA<br/>basket matrix + plan card]
+        UI[React SPA<br/>matrix, plan, transcript, activity]
     end
     subgraph Daily[Daily WebRTC room]
         RTC[audio + video + data]
     end
     subgraph Bot[Pipecat pipeline]
-        LLM[Gemini Live model<br/>speech-to-speech, camera in at 1fps]
-        JUDGE[Gemini 3.7 Flash<br/>plan judge, structured output]
-        TOOLS[tools: add_items, price_basket, plan_trip]
+        STT[Deepgram STT]
+        LLM[Gemini 3.7 Flash<br/>conversation brain, tool calling]
+        TTS[ElevenLabs TTS]
+        VISION[Gemini 3.7 Flash vision<br/>reads the list off a camera frame]
+        JUDGE[Gemini 3.7 Flash judge<br/>structured-output plan pick]
+        TOOLS[basket, prices, plan,<br/>saved lists, camera tools]
     end
     subgraph API[FastAPI]
         PRICES[price cache]
         OPT[trip optimizer]
-        STORES[stores + travel times]
+        GEO[OpenStreetMap + OSRM<br/>nearby stores, travel times]
     end
     DB[(SQLite / Supabase Postgres)]
 
-    UI <--> RTC <--> LLM
+    UI <--> RTC --> STT --> LLM --> TTS --> RTC
     LLM --> TOOLS --> API
+    TOOLS --> VISION
     TOOLS --> JUDGE
     PRICES --> DB
     TOOLS -- RTVI server messages --> UI
 ```
 
 - `web/`: Vite + React + TypeScript, Pipecat client SDK over Daily transport. UI updates mid-sentence via RTVI server messages.
-- `bot/`: Pipecat pipeline, Daily transport in, Gemini Live speech-to-speech with live camera frames, function calling into thin HTTP tools.
-- `api/`: FastAPI. Read-through price cache, hardcoded demo stores near Imperial with travel times, and the optimizer: it enumerates every single store and store pair, assigns each item to its cheapest in-combo retailer, and scores `effective_cost = basket_total + travel_minutes / 60 * time_value_per_hour`.
+- `bot/`: Pipecat cascade pipeline: Deepgram STT into **Gemini 3.7 Flash** (conversation, tool calling) into ElevenLabs TTS. Camera frames are cached at 1fps; a vision tool snapshots the latest frame and 3.7 Flash reads the shopping list off it. `PIPELINE_MODE=live` swaps the whole cascade for Gemini Live speech-to-speech with native video-in.
+- `api/`: FastAPI. Price cache (core items scraped on demo day), live nearby-store discovery (OpenStreetMap Overpass for branches, OSRM for round-trip driving times, per-retailer fallback to demo stores), saved lists, and the optimizer: it enumerates every single store and store pair, assigns each item to its cheapest in-combo retailer, and scores `effective_cost = basket_total + travel_minutes / 60 * time_value_per_hour`.
 
 ## Setup
 
