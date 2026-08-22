@@ -24,6 +24,19 @@ const client = new PipecatClient({
   enableCam: true,
 });
 
+function getDeviceId(): string {
+  try {
+    let id = localStorage.getItem("shopscout-device-id");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("shopscout-device-id", id);
+    }
+    return id;
+  } catch {
+    return "default-device";
+  }
+}
+
 function getLocation(): Promise<{ lat: number; lng: number } | null> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
@@ -78,7 +91,7 @@ function Shell() {
           requestData: {
             transport: "daily",
             createDailyRoom: true,
-            ...(location ? { body: location } : {}),
+            body: { device_id: getDeviceId(), ...(location ?? {}) },
           },
         });
       }

@@ -28,10 +28,12 @@ Rules:
 - When plan_trip returns a rationale, deliver that rationale as your recommendation.
 - When reading a list from camera, confirm the items you read before pricing.
 - If a tool returns an error, say so briefly and carry on.
-- At the start of the call, greet the user in one short sentence and invite them to name items or show a list."""
+- At the start of the call, greet the user in one short sentence and invite them to name items or show a list.
+- The user can save the basket as a named list (save_list), load one later (load_list), and keep adding to it. If they ask what lists they have, call list_saved_lists."""
 
 
-async def run_bot(transport, runner_args: RunnerArguments, location: dict | None = None):
+async def run_bot(transport, runner_args: RunnerArguments, location: dict | None = None,
+                  device_id: str = "default-device"):
     rtvi = RTVIProcessor(transport=transport)
     llm = GeminiLiveLLMService(
         api_key=os.getenv("GOOGLE_API_KEY"),
@@ -39,7 +41,7 @@ async def run_bot(transport, runner_args: RunnerArguments, location: dict | None
         voice_id="Puck",
         system_instruction=SYSTEM_PROMPT,
     )
-    tools, reset_basket, warm_stores = make_tools(rtvi, location)
+    tools, reset_basket, warm_stores = make_tools(rtvi, location, device_id)
     context = LLMContext(tools=tools)
     agg = LLMContextAggregatorPair(context)
     pipeline = Pipeline([
@@ -71,13 +73,16 @@ async def bot(runner_args: RunnerArguments):
         ),
     }
     body = getattr(runner_args, "body", None) or {}
+    if not isinstance(body, dict):
+        body = {}
     location = (
         {"lat": body["lat"], "lng": body["lng"]}
-        if isinstance(body, dict) and "lat" in body and "lng" in body
+        if "lat" in body and "lng" in body
         else None
     )
+    device_id = body.get("device_id", "default-device")
     transport = await create_transport(runner_args, transport_params)
-    await run_bot(transport, runner_args, location)
+    await run_bot(transport, runner_args, location, device_id)
 
 
 if __name__ == "__main__":
