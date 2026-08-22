@@ -1,0 +1,88 @@
+# Shopscout
+
+A voice-and-video grocery shopping copilot. Talk to it, or hold your handwritten shopping list up to the camera, and it prices your basket across six UK supermarkets (Tesco, Sainsbury's, Asda, Morrisons, Waitrose, Aldi) and tells you where to shop, weighing basket savings against your travel time.
+
+Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Creative Hack with Gemini 3.7 Flash), on Daily, Pipecat, and the Gemini Live API.
+
+## What it does
+
+1. Join a video call with the agent in your browser.
+2. Say "I'm making lasagne for six" or hold a written list up to the camera. Gemini reads it and builds your basket.
+3. A live basket matrix (items x supermarkets) fills in beside the video as you talk, cheapest price highlighted per item.
+4. Ask "where should I shop?" and it recommends a store, or a two-store split, scored by effective cost: basket total plus travel time priced at your hourly rate.
+5. Tell it "my time is worth 60 pounds an hour" and watch the recommendation flip.
+
+The LLM never does arithmetic. A deterministic optimizer computes every plan; Gemini reasons over the results and narrates. Every number spoken or rendered comes from the same API response.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI[React SPA<br/>basket matrix + plan card]
+    end
+    subgraph Daily[Daily WebRTC room]
+        RTC[audio + video + data]
+    end
+    subgraph Bot[Pipecat pipeline]
+        LLM[Gemini 3.7 Flash Live<br/>speech-to-speech, camera in at 1fps]
+        TOOLS[tools: add_items, price_basket, plan_trip]
+    end
+    subgraph API[FastAPI]
+        PRICES[price cache]
+        OPT[trip optimizer]
+        STORES[stores + travel times]
+    end
+    DB[(SQLite / Supabase Postgres)]
+
+    UI <--> RTC <--> LLM
+    LLM --> TOOLS --> API
+    PRICES --> DB
+    TOOLS -- RTVI server messages --> UI
+```
+
+- `web/`: Vite + React + TypeScript, Pipecat client SDK over Daily transport. UI updates mid-sentence via RTVI server messages.
+- `bot/`: Pipecat pipeline, Daily transport in, Gemini Live speech-to-speech with live camera frames, function calling into thin HTTP tools.
+- `api/`: FastAPI. Read-through price cache, hardcoded demo stores near Imperial with travel times, and the optimizer: it enumerates every single store and store pair, assigns each item to its cheapest in-combo retailer, and scores `effective_cost = basket_total + travel_minutes / 60 * time_value_per_hour`.
+
+## Setup
+
+Prereqs: uv, Node 20+, a Daily API key, a Gemini API key (AI Studio).
+
+```bash
+# 1. API (terminal 1)
+cd api
+uv sync
+uv run python -m app.seed          # load demo prices
+uv run uvicorn app.main:app --port 8080
+
+# 2. Bot (terminal 2)
+cd bot
+uv sync
+cp ../.env.example .env            # fill in GOOGLE_API_KEY, GEMINI_MODEL, DAILY_API_KEY
+uv run bot.py -t daily             # dev runner exposes POST /start on :7860
+
+# 3. Web (terminal 3)
+cd web
+npm i
+npm run dev                        # open the printed URL, click Connect
+```
+
+Environment variables are documented in `.env.example`.
+
+## Data honesty
+
+Prices are demo-seeded at realistic August 2026 levels for ~20 staples. The production path swaps the seed for a scheduled Apify UK Grocery Price Matrix scrape into the same `store_prices` table; store travel times swap for the Google Routes API. Neither changes any interface.
+
+## Stretch roadmap
+
+- Live price refresh via Apify scrape and SerpApi fallback for unknown items
+- Google Places + Routes for real nearby stores and travel times
+- Saved shopping lists per device
+- Pipecat Cloud deployment (the bot is already runner-shaped; it is one `pcc deploy` away)
+- Loyalty-card price variants
+- Gemma 4 on-device list parsing for an offline mode
+
+## License
+
+MIT
