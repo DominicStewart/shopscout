@@ -34,7 +34,7 @@ DEFAULT_ITEMS = [
 
 
 def run_actor(token: str, queries: list[str]) -> list[dict]:
-    payload = {"queries": queries, "maxItemsPerSource": 5}
+    payload = {"searchQueries": queries, "maxItemsPerSource": 3}
     r = httpx.post(
         f"{APIFY}/acts/{ACTOR}/runs", params={"token": token}, json=payload, timeout=30
     )
@@ -77,46 +77,61 @@ def pick(row: dict, *candidates: str):
 
 
 def upsert(query: str, rows: list[dict]) -> int:
+    # Multiple candidates come back per retailer (multipacks, premium ranges,
+    # ready meals). The base product is reliably the cheapest priced candidate.
+    best: dict[str, dict] = {}
+    for row in rows:
+        retailer = normalize_retailer(str(pick(row, "retailer", "source", "store")))
+        price = pick(row, "price", "regularPrice", "regular_price")
+        if retailer is None or price is None:
+            continue
+        if retailer not in best or price < pick(best[retailer], "price", "regularPrice"):
+            best[retailer] = row
+
     engine = get_engine()
     metadata.create_all(engine)
-    written = 0
     with engine.begin() as conn:
         pid = conn.execute(
             select(products.c.id).where(products.c.name == query)
         ).scalar()
         if pid is None:
             pid = conn.execute(insert(products).values(name=query)).inserted_primary_key[0]
-        for row in rows:
-            retailer = normalize_retailer(str(pick(row, "retailer", "source", "store")))
-            price = pick(row, "price", "regularPrice", "regular_price")
-            if retailer is None or price is None:
-                continue
+        for retailer, row in best.items():
             conn.execute(store_prices.delete().where(
                 (store_prices.c.product_id == pid) & (store_prices.c.retailer == retailer)
             ))
             conn.execute(insert(store_prices).values(
                 product_id=pid,
                 retailer=retailer,
-                price=float(price),
+                price=float(pick(row, "price", "regularPrice")),
                 promo_price=pick(row, "promoPrice", "promo_price", "promotionalPrice"),
                 fetched_at=datetime.now(timezone.utc),
             ))
-            written += 1
-    return written
+            print(f"  {retailer}: {pick(row, 'price', 'regularPrice')} "
+                  f"({str(pick(row, 'productName', 'name'))[:50]})")
+    return len(best)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("items", nargs="*", default=None)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--from-file", help="reprocess a saved scrape_raw.json instead of running the actor")
     args = parser.parse_args()
-    token = os.getenv("APIFY_TOKEN")
-    if not token:
-        sys.exit("APIFY_TOKEN not set")
     queries = args.items or DEFAULT_ITEMS
 
-    rows = run_actor(token, queries)
-    print(f"{len(rows)} rows returned")
+    import json
+    if args.from_file:
+        rows = json.load(open(args.from_file))
+    else:
+        token = os.getenv("APIFY_TOKEN")
+        if not token:
+            sys.exit("APIFY_TOKEN not set")
+        rows = run_actor(token, queries)
+        with open("scrape_raw.json", "w") as f:
+            json.dump(rows, f, indent=1)
+        print("raw rows saved to scrape_raw.json")
+    print(f"{len(rows)} rows")
     if args.dry_run:
         for row in rows[:3]:
             print(row)
