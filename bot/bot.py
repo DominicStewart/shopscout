@@ -1,0 +1,71 @@
+import os
+
+from dotenv import load_dotenv
+from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.pipeline.pipeline import Pipeline
+from pipecat.pipeline.runner import PipelineRunner
+from pipecat.pipeline.task import PipelineParams, PipelineTask
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.processors.frameworks.rtvi import RTVIObserver, RTVIProcessor
+from pipecat.runner.types import RunnerArguments
+from pipecat.runner.utils import create_transport, maybe_capture_participant_camera
+from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
+from pipecat.transports.daily.transport import DailyParams
+
+from tools import make_tools, reset_basket
+
+load_dotenv()
+
+SYSTEM_PROMPT = """You are Shopscout, a friendly UK grocery shopping copilot on a video call.
+The user builds a shopping basket by talking or by holding a written list, recipe, or product up to the camera.
+Rules:
+- When the user mentions items, or you can read items from the camera, call add_items with plain item names.
+- Never guess or compute prices, totals, or savings yourself. Always call price_basket or plan_trip and only speak numbers from their results.
+- Keep replies to one or two short sentences; the on-screen panel shows the details.
+- When plan_trip returns a rationale, deliver that rationale as your recommendation.
+- When reading a list from camera, confirm the items you read before pricing.
+- If a tool returns an error, say so briefly and carry on."""
+
+
+async def run_bot(transport, runner_args: RunnerArguments):
+    rtvi = RTVIProcessor(transport=transport)
+    llm = GeminiLiveLLMService(
+        api_key=os.getenv("GOOGLE_API_KEY"),
+        model=os.getenv("GEMINI_MODEL") or "gemini-2.5-flash-native-audio-preview-09-2025",
+        voice_id="Puck",
+        system_instruction=SYSTEM_PROMPT,
+    )
+    context = LLMContext(tools=make_tools(rtvi))
+    agg = LLMContextAggregatorPair(context)
+    pipeline = Pipeline([
+        transport.input(), rtvi, agg.user(), llm, transport.output(), agg.assistant(),
+    ])
+    task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=True),
+                        observers=[RTVIObserver(rtvi)])
+
+    @transport.event_handler("on_client_connected")
+    async def on_client_connected(transport, client):
+        reset_basket()
+        await maybe_capture_participant_camera(transport, client, framerate=1)
+
+    await PipelineRunner().run(task)
+
+
+async def bot(runner_args: RunnerArguments):
+    transport_params = {
+        "daily": lambda: DailyParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+            video_in_enabled=True,
+            vad_analyzer=SileroVADAnalyzer(),
+        ),
+    }
+    transport = await create_transport(runner_args, transport_params)
+    await run_bot(transport, runner_args)
+
+
+if __name__ == "__main__":
+    from pipecat.runner.run import main
+
+    main()
