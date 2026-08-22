@@ -12,7 +12,7 @@ Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Cre
 4. Ask "where should I shop?" and it recommends a store, or a two-store split, scored by effective cost: basket total plus travel time priced at your hourly rate.
 5. Tell it "my time is worth 60 pounds an hour" and watch the recommendation flip.
 
-The LLM never does arithmetic. A deterministic optimizer computes every plan; Gemini reasons over the results and narrates. Every number spoken or rendered comes from the same API response.
+The LLM never does arithmetic. A deterministic optimizer computes every plan; **Gemini 3.7 Flash** then acts as the judge: via the GenAI SDK with structured output it picks among the optimizer's ranked plans, breaks near-ties toward less faff, and writes the one-line rationale the bot speaks and the UI shows. The realtime voice-and-vision loop runs on Gemini Live (`gemini-3.1-flash-live-preview`, the newest Live-capable model; 3.7 Flash has no Live variant, so each model does what only it can do). Every number spoken or rendered comes from the same API response.
 
 ## Architecture
 
@@ -25,7 +25,8 @@ flowchart LR
         RTC[audio + video + data]
     end
     subgraph Bot[Pipecat pipeline]
-        LLM[Gemini 3.7 Flash Live<br/>speech-to-speech, camera in at 1fps]
+        LLM[Gemini Live model<br/>speech-to-speech, camera in at 1fps]
+        JUDGE[Gemini 3.7 Flash<br/>plan judge, structured output]
         TOOLS[tools: add_items, price_basket, plan_trip]
     end
     subgraph API[FastAPI]
@@ -37,6 +38,7 @@ flowchart LR
 
     UI <--> RTC <--> LLM
     LLM --> TOOLS --> API
+    TOOLS --> JUDGE
     PRICES --> DB
     TOOLS -- RTVI server messages --> UI
 ```
