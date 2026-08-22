@@ -57,7 +57,12 @@ def build_conversation(rtvi, tools):
         stt = DeepgramSTTService(api_key=os.getenv("DEEPGRAM_API_KEY"))
         llm = GoogleLLMService(
             api_key=os.getenv("GOOGLE_API_KEY"),
-            model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.7-flash"),
+            settings=GoogleLLMService.Settings(
+                model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.7-flash"),
+                # pipecat defaults Gemini 3 Flash to thinking_level "minimal",
+                # which 3.7-flash rejects; "low" is its fastest supported level
+                thinking=GoogleLLMService.ThinkingConfig(thinking_level="low"),
+            ),
         )
         tts = ElevenLabsTTSService(
             api_key=os.getenv("ELEVENLABS_API_KEY"),
