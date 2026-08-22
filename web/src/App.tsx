@@ -8,8 +8,10 @@ import {
   usePipecatClientTransportState,
   useRTVIClientEvent,
 } from "@pipecat-ai/client-react";
+import ActivityIndicator from "./components/ActivityIndicator";
 import BasketMatrix from "./components/BasketMatrix";
 import DeviceSettings from "./components/DeviceSettings";
+import Transcript from "./components/Transcript";
 import PlanCard from "./components/PlanCard";
 import type { BasketUpdated, PlanUpdated, ServerMessage } from "./types";
 import { formatPounds } from "./types";
@@ -131,10 +133,14 @@ function Shell() {
           </div>
           <p className="muted">Your basket, six supermarkets, one conversation.</p>
         </header>
-        <div className={`status status-${transportState}`}>
-          <span className="status-dot" />
-          <span className="status-label">{transportState}</span>
-        </div>
+        {connected ? (
+          <ActivityIndicator connected={connected} />
+        ) : (
+          <div className={`status status-${transportState}`}>
+            <span className="status-dot" />
+            <span className="status-label">{transportState}</span>
+          </div>
+        )}
         <div className="camera-tile">
           <PipecatClientVideo participant="local" fit="cover" mirror />
           <span className="camera-label">You</span>
@@ -160,6 +166,7 @@ function Shell() {
       <main className="content">
         <BasketMatrix basket={basket} />
         <PlanCard plan={plan} />
+        <Transcript />
       </main>
     </div>
   );
