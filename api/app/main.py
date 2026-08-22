@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app import geo, pricing
 from app.db import get_engine, metadata, shopping_lists
@@ -22,6 +22,7 @@ class SaveListRequest(BaseModel):
     name: str
     items: list[str]
     plan: dict | None = None
+    time_value_per_hour: float | None = None
 
 
 class PlanRequest(BaseModel):
@@ -32,6 +33,11 @@ class PlanRequest(BaseModel):
 
 
 metadata.create_all(get_engine())
+with get_engine().begin() as _conn:  # additive migration for pre-existing tables
+    try:
+        _conn.execute(text("ALTER TABLE shopping_lists ADD COLUMN time_value_per_hour FLOAT"))
+    except Exception:
+        pass
 
 app = FastAPI(title="shopscout-api")
 app.add_middleware(
@@ -68,6 +74,7 @@ def save_list(req: SaveListRequest):
             )
         ).scalar()
         values = {"items": req.items, "plan": req.plan,
+                  "time_value_per_hour": req.time_value_per_hour,
                   "updated_at": datetime.now(timezone.utc)}
         if existing:
             conn.execute(
@@ -100,7 +107,8 @@ def get_lists(device_id: str):
 def get_list(device_id: str, name: str):
     with get_engine().connect() as conn:
         rows = conn.execute(
-            select(shopping_lists.c.name, shopping_lists.c["items"], shopping_lists.c.plan)
+            select(shopping_lists.c.name, shopping_lists.c["items"], shopping_lists.c.plan,
+                   shopping_lists.c.time_value_per_hour)
             .where(shopping_lists.c.device_id == device_id)
         ).all()
     if not rows:
@@ -113,7 +121,8 @@ def get_list(device_id: str, name: str):
     if match is None:
         raise HTTPException(404, f"no list named '{name}'; saved lists: {list(by_name)}")
     row = by_name[match]
-    return {"name": row.name, "items": row.items, "plan": row.plan}
+    return {"name": row.name, "items": row.items, "plan": row.plan,
+            "time_value_per_hour": row.time_value_per_hour}
 
 
 @app.post("/plan")

@@ -54,6 +54,7 @@ function Shell() {
   const transportState = usePipecatClientTransportState();
   const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
   const [plan, setPlan] = useState<PlanUpdated | null>(DEMO_MODE ? DEMO_PLAN : null);
+  const [rate, setRate] = useState(12);
 
   useEffect(() => {
     client.initDevices().catch(() => {});
@@ -71,6 +72,9 @@ function Shell() {
         case "plan_updated":
           setPlan(msg);
           break;
+      }
+      if (typeof msg.time_value_per_hour === "number") {
+        setRate(msg.time_value_per_hour);
       }
     }, []),
   );
@@ -141,7 +145,7 @@ function Shell() {
         <DeviceSettings />
         <div className="time-card">
           <span className="time-label">Your time</span>
-          <strong>{formatPounds(plan?.time_value_per_hour ?? 12)}/hr</strong>
+          <strong>{formatPounds(rate)}/hr</strong>
           <span className="time-hint">
             Say "my time is worth 60 pounds an hour" to change it
           </span>
