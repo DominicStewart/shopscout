@@ -1,4 +1,5 @@
 import os
+from functools import lru_cache
 
 from sqlalchemy import (
     Column,
@@ -33,5 +34,6 @@ store_prices = Table(
 )
 
 
+@lru_cache(maxsize=1)
 def get_engine():
     return create_engine(os.getenv("DATABASE_URL", "sqlite:///shopscout.sqlite"))

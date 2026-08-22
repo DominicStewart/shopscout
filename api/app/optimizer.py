@@ -12,9 +12,7 @@ class TripPlan:
 
 def build_plans(prices, travel, time_value_per_hour=12.0, max_stores=2, top_n=4):
     retailers = [r for r in travel if any(r in p for p in prices.values())]
-    combos = [(r,) for r in retailers]
-    if max_stores >= 2:
-        combos += list(combinations(retailers, 2))
+    combos = [c for k in range(1, max_stores + 1) for c in combinations(retailers, k)]
     max_price = max((v for p in prices.values() for v in p.values()), default=0.0)
     plans = []
     for combo in combos:

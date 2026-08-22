@@ -1,3 +1,5 @@
+RETAILERS = ["tesco", "sainsburys", "asda", "morrisons", "waitrose", "aldi"]
+
 STORES = [
     {"retailer": "tesco", "name": "Tesco Express Gloucester Road", "travel_minutes": 8},
     {"retailer": "waitrose", "name": "Waitrose Gloucester Road", "travel_minutes": 10},
