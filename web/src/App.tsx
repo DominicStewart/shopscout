@@ -133,14 +133,7 @@ function Shell() {
           </div>
           <p className="muted">Your basket, six supermarkets, one conversation.</p>
         </header>
-        {connected ? (
-          <ActivityIndicator connected={connected} />
-        ) : (
-          <div className={`status status-${transportState}`}>
-            <span className="status-dot" />
-            <span className="status-label">{transportState}</span>
-          </div>
-        )}
+        <ActivityIndicator transportState={transportState} />
         <div className="camera-tile">
           <PipecatClientVideo participant="local" fit="cover" mirror />
           <span className="camera-label">You</span>

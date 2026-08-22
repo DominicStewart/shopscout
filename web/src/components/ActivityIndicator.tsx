@@ -15,7 +15,36 @@ const TOOL_LABELS: Record<string, string> = {
 
 type Activity = "listening" | "hearing" | "thinking" | "speaking" | "tool";
 
-export default function ActivityIndicator({ connected }: { connected: boolean }) {
+function Glyph({ variant }: { variant: string }) {
+  switch (variant) {
+    case "hearing":
+    case "speaking":
+      return (
+        <span className={`glyph glyph-bars glyph-${variant}`}>
+          <i /><i /><i />
+        </span>
+      );
+    case "thinking":
+      return (
+        <span className="glyph glyph-think">
+          <i /><i /><i />
+        </span>
+      );
+    case "tool":
+    case "connecting":
+      return <span className="glyph glyph-spinner" />;
+    case "disconnected":
+      return <span className="glyph glyph-dot glyph-danger" />;
+    default:
+      return <span className="glyph glyph-dot glyph-pulse" />;
+  }
+}
+
+export default function ActivityIndicator({
+  transportState,
+}: {
+  transportState: string;
+}) {
   const [activity, setActivity] = useState<Activity>("listening");
   const [toolLabel, setToolLabel] = useState("Working...");
 
@@ -32,19 +61,29 @@ export default function ActivityIndicator({ connected }: { connected: boolean })
   );
   useRTVIClientEvent(RTVIEvent.LLMFunctionCallStopped, useCallback(() => setActivity("thinking"), []));
 
-  if (!connected) return null;
-
-  const label =
-    activity === "listening" ? "Listening" :
-    activity === "hearing" ? "Hearing you" :
-    activity === "thinking" ? "Thinking" :
-    activity === "speaking" ? "Speaking" :
-    toolLabel;
+  const connected = transportState === "connected" || transportState === "ready";
+  let variant: string;
+  let label: string;
+  if (connected) {
+    variant = activity;
+    label =
+      activity === "listening" ? "Listening" :
+      activity === "hearing" ? "Hearing you" :
+      activity === "thinking" ? "Thinking" :
+      activity === "speaking" ? "Speaking" :
+      toolLabel;
+  } else if (["authenticating", "authenticated", "connecting"].includes(transportState)) {
+    variant = "connecting";
+    label = "Connecting...";
+  } else {
+    variant = "disconnected";
+    label = transportState === "error" ? "Error" : "Disconnected";
+  }
 
   return (
-    <div className={`activity activity-${activity}`}>
-      <span className="activity-dot" />
-      <span>{label}</span>
+    <div className="activity">
+      <Glyph variant={variant} />
+      <span key={label} className="activity-label">{label}</span>
     </div>
   );
 }

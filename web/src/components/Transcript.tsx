@@ -12,6 +12,7 @@ interface Entry {
 export default function Transcript() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
 
   useRTVIClientEvent(
     RTVIEvent.UserTranscript,
@@ -61,21 +62,35 @@ export default function Transcript() {
     }, []),
   );
 
+  const onScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    pinnedRef.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+  }, []);
+
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    if (pinnedRef.current) {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    }
   }, [entries]);
 
   if (entries.length === 0) return null;
 
   return (
     <section className="panel transcript-panel">
-      <h2>Transcript</h2>
-      <div className="transcript-scroll" ref={scrollRef}>
+      <h2 className="transcript-title">Transcript</h2>
+      <div className="transcript-scroll" ref={scrollRef} onScroll={onScroll}>
         {entries.map((e, i) => (
-          <p key={i} className={`line line-${e.role}${e.final ? "" : " line-partial"}`}>
-            <span className="line-speaker">{e.role === "user" ? "You" : "Shopscout"}</span>
-            {e.text}
-          </p>
+          <div
+            key={i}
+            className={`line line-${e.role}${e.final ? "" : " line-partial"}`}
+          >
+            <span className="line-speaker">{e.role === "user" ? "You" : "Scout"}</span>
+            <p className="line-text">
+              {e.text}
+              {e.role === "bot" && !e.final && <span className="caret" />}
+            </p>
+          </div>
         ))}
       </div>
     </section>
