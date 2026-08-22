@@ -1,122 +1,142 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useCallback, useState } from "react";
+import { PipecatClient, RTVIEvent } from "@pipecat-ai/client-js";
+import { DailyTransport } from "@pipecat-ai/daily-transport";
+import {
+  PipecatClientAudio,
+  PipecatClientProvider,
+  PipecatClientVideo,
+  usePipecatClientTransportState,
+  useRTVIClientEvent,
+} from "@pipecat-ai/client-react";
+import BasketMatrix from "./components/BasketMatrix";
+import PlanCard from "./components/PlanCard";
+import type { BasketUpdated, PlanUpdated, ServerMessage } from "./types";
+import { formatPounds } from "./types";
+import { DEMO_BASKET, DEMO_MODE, DEMO_PLAN } from "./demo";
 
-function App() {
-  const [count, setCount] = useState(0)
+const API_BASE_URL: string =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:7860";
+
+const client = new PipecatClient({
+  transport: new DailyTransport(),
+  enableMic: true,
+  enableCam: true,
+});
+
+function Shell() {
+  const transportState = usePipecatClientTransportState();
+  const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
+  const [plan, setPlan] = useState<PlanUpdated | null>(DEMO_MODE ? DEMO_PLAN : null);
+  const [error, setError] = useState<string | null>(null);
+
+  useRTVIClientEvent(
+    RTVIEvent.ServerMessage,
+    useCallback((msg: ServerMessage) => {
+      if (!msg || typeof msg !== "object") return;
+      switch (msg.type) {
+        case "basket_updated":
+          setBasket(msg);
+          break;
+        case "plan_updated":
+          setPlan(msg);
+          break;
+      }
+    }, []),
+  );
+
+  const connected = transportState === "connected" || transportState === "ready";
+  const busy =
+    transportState === "initializing" ||
+    transportState === "initialized" ||
+    transportState === "authenticating" ||
+    transportState === "authenticated" ||
+    transportState === "connecting";
+  const disconnecting = transportState === "disconnecting";
+
+  const handleConnectClick = useCallback(async () => {
+    setError(null);
+    try {
+      if (connected || busy) {
+        await client.disconnect();
+      } else {
+        await client.startBotAndConnect({
+          endpoint: `${API_BASE_URL}/start`,
+        });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [connected, busy]);
+
+  const buttonLabel = connected
+    ? "Disconnect"
+    : busy
+      ? "Cancel connecting"
+      : disconnecting
+        ? "Disconnecting"
+        : "Connect";
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <aside className="sidebar">
+        <header>
+          <div className="logo-row">
+            <span className="logo-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="9" cy="20" r="1.6" />
+                <circle cx="17" cy="20" r="1.6" />
+                <path d="M3 4h2l2.4 11h10.2l2-8H6.2" />
+              </svg>
+            </span>
+            <h1>Shopscout</h1>
+          </div>
+          <p className="muted">Your basket, six supermarkets, one conversation.</p>
+        </header>
+        <div className={`status status-${transportState}`}>
+          <span className="status-dot" />
+          <span className="status-label">{transportState}</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className="camera-tile">
+          <PipecatClientVideo participant="local" fit="cover" mirror />
+          <span className="camera-label">You</span>
+        </div>
+        <div className="time-card">
+          <span className="time-label">Your time</span>
+          <strong>{formatPounds(plan?.time_value_per_hour ?? 12)}/hr</strong>
+          <span className="time-hint">
+            Say "my time is worth 60 pounds an hour" to change it
+          </span>
         </div>
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          className={connected ? "connect-button connected" : "connect-button"}
+          onClick={handleConnectClick}
+          disabled={disconnecting}
         >
-          Count is {count}
+          {buttonLabel}
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {error && <p className="error">{error}</p>}
+      </aside>
+      <main className="content">
+        <BasketMatrix basket={basket} />
+        <PlanCard plan={plan} />
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <PipecatClientProvider client={client}>
+      <Shell />
+      <PipecatClientAudio />
+    </PipecatClientProvider>
+  );
+}
