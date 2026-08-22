@@ -12,6 +12,7 @@ import BasketMatrix from "./components/BasketMatrix";
 import PlanCard from "./components/PlanCard";
 import type { BasketUpdated, PlanUpdated, ServerMessage } from "./types";
 import { formatPounds } from "./types";
+import { DEMO_BASKET, DEMO_MODE, DEMO_PLAN } from "./demo";
 
 const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:7860";
@@ -24,8 +25,8 @@ const client = new PipecatClient({
 
 function Shell() {
   const transportState = usePipecatClientTransportState();
-  const [basket, setBasket] = useState<BasketUpdated | null>(null);
-  const [plan, setPlan] = useState<PlanUpdated | null>(null);
+  const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
+  const [plan, setPlan] = useState<PlanUpdated | null>(DEMO_MODE ? DEMO_PLAN : null);
   const [error, setError] = useState<string | null>(null);
 
   useRTVIClientEvent(
