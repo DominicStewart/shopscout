@@ -514,3 +514,70 @@ tfoot td {
 .mic-level i:nth-child(1) { transform: scaleY(0.5); }
 .mic-level i:nth-child(2) { transform: scaleY(1); }
 .mic-level i:nth-child(3) { transform: scaleY(0.67); }
+
+/* Activity indicator (placeholder styling until design spec lands) */
+
+.activity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 16px;
+}
+
+.activity-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+
+.activity-listening .activity-dot { animation: pulse 2s ease-in-out infinite; }
+.activity-hearing .activity-dot { background: var(--warn); animation: pulse 0.8s ease-in-out infinite; }
+.activity-thinking .activity-dot { background: var(--text-dim); animation: pulse 0.6s ease-in-out infinite; }
+.activity-speaking .activity-dot { animation: pulse 0.4s ease-in-out infinite; }
+.activity-tool .activity-dot { background: var(--warn); animation: pulse 0.5s ease-in-out infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+/* Transcript */
+
+.transcript-panel h2 { margin-bottom: 8px; }
+
+.transcript-scroll {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.line-speaker {
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 8px;
+}
+
+.line-user .line-speaker { color: var(--aldi); }
+.line-bot .line-speaker { color: var(--accent); }
+
+.line-partial {
+  color: var(--text-dim);
+  font-style: italic;
+}
