@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PipecatClient, RTVIEvent } from "@pipecat-ai/client-js";
 import { DailyTransport } from "@pipecat-ai/daily-transport";
 import {
@@ -9,6 +9,7 @@ import {
   useRTVIClientEvent,
 } from "@pipecat-ai/client-react";
 import BasketMatrix from "./components/BasketMatrix";
+import DeviceSettings from "./components/DeviceSettings";
 import PlanCard from "./components/PlanCard";
 import type { BasketUpdated, PlanUpdated, ServerMessage } from "./types";
 import { formatPounds } from "./types";
@@ -27,6 +28,10 @@ function Shell() {
   const transportState = usePipecatClientTransportState();
   const [basket, setBasket] = useState<BasketUpdated | null>(DEMO_MODE ? DEMO_BASKET : null);
   const [plan, setPlan] = useState<PlanUpdated | null>(DEMO_MODE ? DEMO_PLAN : null);
+
+  useEffect(() => {
+    client.initDevices().catch(() => {});
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   useRTVIClientEvent(
@@ -109,6 +114,7 @@ function Shell() {
           <PipecatClientVideo participant="local" fit="cover" mirror />
           <span className="camera-label">You</span>
         </div>
+        <DeviceSettings />
         <div className="time-card">
           <span className="time-label">Your time</span>
           <strong>{formatPounds(plan?.time_value_per_hour ?? 12)}/hr</strong>

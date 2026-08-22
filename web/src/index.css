@@ -409,3 +409,48 @@ tfoot td {
   font-size: 16px;
   font-style: italic;
 }
+
+/* Device selectors */
+
+.device-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+}
+
+.device-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.device-label {
+  color: var(--text-dim);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.device-select {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  width: 100%;
+}
+
+.device-select:hover {
+  border-color: var(--text-faint);
+}
+
+.device-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
