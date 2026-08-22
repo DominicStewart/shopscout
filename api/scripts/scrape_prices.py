@@ -13,14 +13,14 @@ import argparse
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from sqlalchemy import insert, select
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from app.db import get_engine, metadata, products, store_prices  # noqa: E402
-from app.stores import RETAILERS  # noqa: E402
+from app.db import get_engine, metadata, products, store_prices
+from app.stores import RETAILERS
 
 ACTOR = "studio-amba~uk-grocery-price-matrix"
 APIFY = "https://api.apify.com/v2"
@@ -105,7 +105,7 @@ def upsert(query: str, rows: list[dict]) -> int:
                 retailer=retailer,
                 price=float(pick(row, "price", "regularPrice")),
                 promo_price=pick(row, "promoPrice", "promo_price", "promotionalPrice"),
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
             ))
             print(f"  {retailer}: {pick(row, 'price', 'regularPrice')} "
                   f"({str(pick(row, 'productName', 'name'))[:50]})")

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, insert
 
@@ -31,7 +31,7 @@ SEED = {
 def load():
     engine = get_engine()
     metadata.create_all(engine)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with engine.begin() as conn:
         conn.execute(delete(store_prices))
         conn.execute(delete(products))

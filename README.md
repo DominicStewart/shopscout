@@ -6,11 +6,12 @@ Built solo in one afternoon at the UK AI Agents Lab hackathon (Track 1: Most Cre
 
 ## What it does
 
-1. Join a video call with the agent in your browser.
+1. Join a video call with the agent in your browser (mic, speaker, and camera selectable in-app).
 2. Say "I'm making lasagne for six" or hold a written list up to the camera. Gemini reads it and builds your basket.
-3. A live basket matrix (items x supermarkets) fills in beside the video as you talk, cheapest price highlighted per item.
-4. Ask "where should I shop?" and it recommends a store, or a two-store split, scored by effective cost: basket total plus travel time priced at your hourly rate.
+3. A live basket matrix (items x supermarkets) fills in beside the video as you talk, cheapest price highlighted per item, with a running transcript and a live indicator of what the agent is doing (listening, thinking, speaking, checking prices).
+4. Ask "where should I shop?" and it recommends a store, or a two-store split, near your actual location: nearest branches from OpenStreetMap, real round-trip driving times from OSRM, scored by effective cost: basket total plus travel time priced at your hourly rate.
 5. Tell it "my time is worth 60 pounds an hour" and watch the recommendation flip.
+6. Say "save this as my weekly shop" and both the list and your hourly rate are remembered per browser; load and extend it in a later session.
 
 The LLM never does arithmetic. A deterministic optimizer computes every plan; **Gemini 3.7 Flash** then acts as the judge: via the GenAI SDK with structured output it picks among the optimizer's ranked plans, breaks near-ties toward less faff, and writes the one-line rationale the bot speaks and the UI shows. The realtime voice-and-vision loop runs on Gemini Live (`gemini-3.1-flash-live-preview`, the newest Live-capable model; 3.7 Flash has no Live variant, so each model does what only it can do). Every number spoken or rendered comes from the same API response.
 
@@ -80,9 +81,8 @@ Prices are a mix: the core demo items (lasagne sheets, beef mince, chopped tomat
 
 ## Stretch roadmap
 
-- Live price refresh via Apify scrape and SerpApi fallback for unknown items
-- Google Places + Routes for real nearby stores and travel times
-- Saved shopping lists per device
+- Apify scrape scheduled across the full catalogue, plus SerpApi fallback for unknown items
+- Google Routes for richer travel modes (walking, transit)
 - Pipecat Cloud deployment (the bot is already runner-shaped; it is one `pcc deploy` away)
 - Loyalty-card price variants
 - Gemma 4 on-device list parsing for an offline mode
