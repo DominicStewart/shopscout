@@ -42,6 +42,9 @@ export default function PlanCard({ plan }: Props) {
                 {p.missing.length > 0 && (
                   <p className="muted">Missing: {p.missing.join(", ")}</p>
                 )}
+                {recommended && plan.rationale && (
+                  <p className="rationale">{plan.rationale}</p>
+                )}
               </li>
             );
           })}
