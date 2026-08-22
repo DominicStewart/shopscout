@@ -13,7 +13,7 @@ from pipecat.runner.utils import create_transport, maybe_capture_participant_cam
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 from pipecat.transports.daily.transport import DailyParams
 
-from tools import make_tools, reset_basket
+from tools import make_tools
 
 load_dotenv()
 
@@ -36,7 +36,8 @@ async def run_bot(transport, runner_args: RunnerArguments):
         voice_id="Puck",
         system_instruction=SYSTEM_PROMPT,
     )
-    context = LLMContext(tools=make_tools(rtvi))
+    tools, reset_basket = make_tools(rtvi)
+    context = LLMContext(tools=tools)
     agg = LLMContextAggregatorPair(context)
     pipeline = Pipeline([
         transport.input(), rtvi, agg.user(), llm, transport.output(), agg.assistant(),
@@ -49,7 +50,7 @@ async def run_bot(transport, runner_args: RunnerArguments):
         reset_basket()
         await maybe_capture_participant_camera(transport, client, framerate=1)
 
-    await PipelineRunner().run(task)
+    await PipelineRunner(handle_sigint=runner_args.handle_sigint).run(task)
 
 
 async def bot(runner_args: RunnerArguments):

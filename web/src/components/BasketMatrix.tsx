@@ -1,8 +1,29 @@
-import type { BasketUpdated } from "../types";
-import { RETAILERS, RETAILER_LABELS, formatPounds } from "../types";
+import type { BasketUpdated, Retailer } from "../types";
+import { RETAILERS, RETAILER_LABELS, cheapestPrice, formatPounds } from "../types";
 
 interface Props {
   basket: BasketUpdated | null;
+}
+
+function PriceCells({
+  values,
+}: {
+  values: Partial<Record<Retailer, number | null>>;
+}) {
+  const cheapest = cheapestPrice(values);
+  return (
+    <>
+      {RETAILERS.map((r) => {
+        const price = values[r];
+        const highlight = price != null && cheapest != null && price === cheapest;
+        return (
+          <td key={r} className={highlight ? "price cheapest" : "price"}>
+            {price != null ? formatPounds(price) : "-"}
+          </td>
+        );
+      })}
+    </>
+  );
 }
 
 export default function BasketMatrix({ basket }: Props) {
@@ -29,50 +50,17 @@ export default function BasketMatrix({ basket }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {basket.items.map((item) => {
-                  const prices = RETAILERS.map((r) => item.prices[r]).filter(
-                    (p): p is number => p != null,
-                  );
-                  const cheapest = prices.length ? Math.min(...prices) : null;
-                  return (
-                    <tr key={item.query}>
-                      <td className="item-col">{item.product_name}</td>
-                      {RETAILERS.map((r) => {
-                        const price = item.prices[r];
-                        const highlight =
-                          price != null && cheapest != null && price === cheapest;
-                        return (
-                          <td
-                            key={r}
-                            className={highlight ? "price cheapest" : "price"}
-                          >
-                            {price != null ? formatPounds(price) : "-"}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                {basket.items.map((item) => (
+                  <tr key={item.query}>
+                    <td className="item-col">{item.product_name}</td>
+                    <PriceCells values={item.prices} />
+                  </tr>
+                ))}
               </tbody>
               <tfoot>
                 <tr>
                   <td className="item-col">Total</td>
-                  {(() => {
-                    const totals = RETAILERS.map((r) => basket.totals[r]).filter(
-                      (t): t is number => t != null,
-                    );
-                    const cheapestTotal = totals.length ? Math.min(...totals) : null;
-                    return RETAILERS.map((r) => {
-                      const total = basket.totals[r];
-                      const highlight =
-                        total != null && cheapestTotal != null && total === cheapestTotal;
-                      return (
-                        <td key={r} className={highlight ? "price cheapest" : "price"}>
-                          {total != null ? formatPounds(total) : "-"}
-                        </td>
-                      );
-                    });
-                  })()}
+                  <PriceCells values={basket.totals} />
                 </tr>
               </tfoot>
             </table>
