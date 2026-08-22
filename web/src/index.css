@@ -5,28 +5,49 @@
 :root {
   font-size: 18px;
   color-scheme: dark;
+
+  --bg: #0b1020;
+  --surface: #151b30;
+  --surface-2: #1d2542;
+  --border: #2c3557;
+
+  --text: #f2f5ff;
+  --text-dim: #9aa4c2;
+  --text-faint: #5d6685;
+
+  --accent: #3ee08f;
+  --accent-soft: rgba(62, 224, 143, 0.14);
+  --accent-text: #062a18;
+  --danger: #ff6b6b;
+  --warn: #ffc94d;
+
+  --tesco: #4d8bf5;
+  --sainsburys: #ff8a3d;
+  --asda: #8dd657;
+  --morrisons: #ffd23f;
+  --waitrose: #4caf8e;
+  --aldi: #35c4ea;
+
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-ui: "Inter", system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 body {
   margin: 0;
-  font-family:
-    "Inter",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
-  background: #131313;
-  color: #ececec;
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
   line-height: 1.5;
 }
 
 .app {
   display: flex;
-  gap: 1.5rem;
-  padding: 1.5rem;
+  gap: 24px;
+  padding: 24px;
   min-height: 100vh;
   align-items: flex-start;
 }
@@ -38,45 +59,47 @@ body {
   width: 340px;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
   position: sticky;
-  top: 1.5rem;
+  top: 24px;
 }
 
 .sidebar h1 {
   margin: 0;
-  font-size: 1.7rem;
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
 .muted {
-  color: #9a9a9a;
-  margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin: 4px 0 0;
+  font-size: 16px;
 }
 
 .status {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  background: #1d1d1f;
-  border: 1px solid #2c2c2e;
-  border-radius: 10px;
-  padding: 0.55rem 0.85rem;
-  font-size: 0.9rem;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 16px;
 }
 
 .status-dot {
-  width: 0.65rem;
-  height: 0.65rem;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #6e6e73;
+  background: var(--text-faint);
   flex: none;
 }
 
 .status-ready .status-dot,
 .status-connected .status-dot {
-  background: #34c759;
+  background: var(--accent);
 }
 
 .status-connecting .status-dot,
@@ -84,11 +107,11 @@ body {
 .status-initialized .status-dot,
 .status-authenticating .status-dot,
 .status-authenticated .status-dot {
-  background: #ffd60a;
+  background: var(--warn);
 }
 
 .status-error .status-dot {
-  background: #ff453a;
+  background: var(--danger);
 }
 
 .status-label {
@@ -99,9 +122,10 @@ body {
   width: 100%;
   aspect-ratio: 4 / 3;
   background: #000;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid #2c2c2e;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
 }
 
 .camera-tile video {
@@ -112,28 +136,35 @@ body {
 
 .connect-button {
   font: inherit;
-  font-weight: 600;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 12px 16px;
+  border-radius: var(--radius-pill);
   border: none;
   cursor: pointer;
-  background: #2f6fed;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .connect-button:hover {
-  background: #3d7bf5;
+  filter: brightness(1.08);
+}
+
+.connect-button.connected {
+  background: var(--surface-2);
+  color: var(--danger);
+  border: 1px solid var(--border);
 }
 
 .connect-button:disabled {
-  background: #3a3a3c;
-  color: #8e8e93;
+  background: var(--surface-2);
+  color: var(--text-faint);
   cursor: default;
 }
 
 .error {
-  color: #ff6b61;
-  font-size: 0.85rem;
+  color: var(--danger);
+  font-size: 14px;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -145,24 +176,26 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 24px;
 }
 
 .panel {
-  background: #1b1b1d;
-  border: 1px solid #2c2c2e;
-  border-radius: 14px;
-  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 24px 24px;
+  box-shadow: var(--shadow-card);
 }
 
 .panel h2 {
-  margin: 0 0 0.9rem;
-  font-size: 1.2rem;
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 28px;
   letter-spacing: -0.01em;
 }
 
 .empty {
-  color: #9a9a9a;
+  color: var(--text-dim);
   margin: 0;
 }
 
@@ -180,34 +213,67 @@ table {
 
 th,
 td {
-  padding: 0.5rem 0.75rem;
+  padding: 10px 12px;
   text-align: right;
   white-space: nowrap;
-  border-bottom: 1px solid #2c2c2e;
+  border-bottom: 1px solid var(--border);
+  font-size: 18px;
 }
 
 th {
-  color: #9a9a9a;
+  color: var(--text-dim);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
+th.retailer {
+  border-bottom: 3px solid var(--border);
+}
+
+th.retailer::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: baseline;
+}
+
+th.retailer-tesco { border-bottom-color: var(--tesco); }
+th.retailer-tesco::before { background: var(--tesco); }
+th.retailer-sainsburys { border-bottom-color: var(--sainsburys); }
+th.retailer-sainsburys::before { background: var(--sainsburys); }
+th.retailer-asda { border-bottom-color: var(--asda); }
+th.retailer-asda::before { background: var(--asda); }
+th.retailer-morrisons { border-bottom-color: var(--morrisons); }
+th.retailer-morrisons::before { background: var(--morrisons); }
+th.retailer-waitrose { border-bottom-color: var(--waitrose); }
+th.retailer-waitrose::before { background: var(--waitrose); }
+th.retailer-aldi { border-bottom-color: var(--aldi); }
+th.retailer-aldi::before { background: var(--aldi); }
+
 .item-col {
   text-align: left;
+  font-size: 22px;
 }
 
 td.price.cheapest {
-  background: rgba(52, 199, 89, 0.16);
-  color: #7ee2a8;
-  font-weight: 600;
+  background: var(--accent-soft);
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 tfoot td {
   border-bottom: none;
-  border-top: 2px solid #3a3a3c;
+  border-top: 2px solid var(--border);
+  background: var(--surface-2);
   font-weight: 700;
+  font-size: 22px;
 }
 
 /* Plan card */
@@ -218,40 +284,41 @@ tfoot td {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .plan {
-  border: 1px solid #2c2c2e;
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
 }
 
 .plan.recommended {
-  border-color: #34c759;
-  background: rgba(52, 199, 89, 0.08);
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
 }
 
 .plan-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.35rem;
+  gap: 12px;
+  margin-bottom: 6px;
 }
 
 .plan-stores {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 22px;
+  text-transform: capitalize;
 }
 
 .badge {
-  background: #34c759;
-  color: #06280f;
-  font-size: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 14px;
   font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   flex: none;
@@ -260,11 +327,13 @@ tfoot td {
 .plan-figures {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1.5rem;
-  color: #c7c7cc;
-  font-size: 0.95rem;
+  gap: 8px 24px;
+  color: var(--text-dim);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .plan-figures strong {
-  color: #ececec;
+  color: var(--text);
+  font-size: 22px;
 }

@@ -22,7 +22,9 @@ export default function BasketMatrix({ basket }: Props) {
                 <tr>
                   <th className="item-col">Item</th>
                   {RETAILERS.map((r) => (
-                    <th key={r}>{RETAILER_LABELS[r]}</th>
+                    <th key={r} className={`retailer retailer-${r}`}>
+                      {RETAILER_LABELS[r]}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -55,14 +57,22 @@ export default function BasketMatrix({ basket }: Props) {
               <tfoot>
                 <tr>
                   <td className="item-col">Total</td>
-                  {RETAILERS.map((r) => {
-                    const total = basket.totals[r];
-                    return (
-                      <td key={r} className="price">
-                        {total != null ? formatPounds(total) : "-"}
-                      </td>
+                  {(() => {
+                    const totals = RETAILERS.map((r) => basket.totals[r]).filter(
+                      (t): t is number => t != null,
                     );
-                  })}
+                    const cheapestTotal = totals.length ? Math.min(...totals) : null;
+                    return RETAILERS.map((r) => {
+                      const total = basket.totals[r];
+                      const highlight =
+                        total != null && cheapestTotal != null && total === cheapestTotal;
+                      return (
+                        <td key={r} className={highlight ? "price cheapest" : "price"}>
+                          {total != null ? formatPounds(total) : "-"}
+                        </td>
+                      );
+                    });
+                  })()}
                 </tr>
               </tfoot>
             </table>
